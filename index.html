@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="description" content="PharmaSUG 2011–2026 美国年会论文中文检索：标题、摘要、全文，附中译和原文链接。">
+  <title>PharmaSUG 中文检索</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="head-top">
+      <h1><a href="./" data-internal>PharmaSUG 论文检索</a></h1>
+      <span class="badge">2011–2026</span>
+    </div>
+    <div class="sub" id="statsLine">正在加载论文索引…</div>
+    <form id="searchForm">
+      <input id="q" name="q" type="search" placeholder="例如：DS 域怎么做、ADaM 衍生、SAS 宏、缺失值" autocomplete="off">
+      <select id="year" name="year" aria-label="年份"><option value="">全部年份</option></select>
+      <button id="searchBtn" type="submit">检索</button>
+      <label class="deep-label" title="首次需要下载约 22 MB 压缩正文">
+        <input type="checkbox" id="deep"> 全文深搜
+      </label>
+    </form>
+    <div class="deep-note">不勾选时先搜标题和摘要；如果标题/摘要没有结果，会自动加载约 22 MB 压缩正文（16 个年份）再搜一次。勾选则每次直接搜全文；正文下载后浏览器会缓存。</div>
+    <div id="status" class="status" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <div id="home">
+      <div class="hint-card">
+        <b>怎么搜更准：</b>中文问题会自动翻成英文检索；也可以直接输入英文术语，如
+        <code>DS domain</code>、<code>ADaM BDS</code>、<code>macro %let</code>、<code>CDISC define.xml</code>。
+        结果来自论文标题、摘要和可选全文，标题和摘要附中译。
+        <br><br>
+        <b>关于 DS：</b>在制药数据语境里可能是 SDTM 的 Disposition 域，也可能是会议 Data Standards（数据标准）分会场。
+        搜 <code>DS domain</code>、<code>Disposition</code>、<code>DS 怎么做</code> 都能找到相关论文，看标题和摘要即可判断方向。
+        <br><br>
+        <b>点哪里：</b>点结果标题、整张卡片或“阅读全文 →”都会进入详情页；详情页有中英文摘要、英文全文和官网原文 PDF 链接。
+      </div>
+    </div>
+    <div id="searchNote"></div>
+    <div id="progress" class="progress" aria-live="polite"></div>
+    <div id="results"></div>
+  </main>
+
+  <footer>
+    <span>数据来自 PharmaSUG 官网公开论文，共 3,076 篇（2011–2026）。</span>
+    <a href="https://github.com/Elaine30329/pharmasug-search" target="_blank" rel="noopener">GitHub 仓库</a>
+  </footer>
+
+  <noscript>
+    <div class="fatal">这个页面需要启用 JavaScript 才能检索。</div>
+  </noscript>
+  <script src="assets/fflate.umd.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
