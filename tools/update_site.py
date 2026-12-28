@@ -98,6 +98,31 @@ def _absolute_url(href: str) -> str:
     return BASE_URL + "/" + href
 
 
+def _page_year(url: str) -> int | None:
+    """Return the conference year embedded in a proceedings page URL."""
+    match = re.search(
+        r"/conferences/(?:pharmasug-)?((?:19|20)\d{2})(?:[-/])",
+        str(url or ""),
+    )
+    return int(match.group(1)) if match else None
+
+
+def _pdf_year(url: str) -> int | None:
+    """Return the year embedded in a /proceedings/<year>/ PDF URL."""
+    match = re.search(r"/proceedings/((?:19|20)\d{2})/", str(url or ""))
+    return int(match.group(1)) if match else None
+
+
+def _wrong_year_entries(entries: Sequence[dict[str, Any]], year: int) -> list[dict[str, Any]]:
+    """Entries whose PDF URL explicitly belongs to a different year."""
+    wrong: list[dict[str, Any]] = []
+    for entry in entries:
+        pdf_year = _pdf_year(str(entry.get("pdf_url") or ""))
+        if pdf_year is not None and pdf_year != int(year):
+            wrong.append(entry)
+    return wrong
+
+
 def parse_proceedings_html(html: str, year: int, page_url: str) -> list[dict[str, Any]]:
     """Parse one conference proceedings page into paper metadata dicts.
 
@@ -154,22 +179,26 @@ def parse_proceedings_html(html: str, year: int, page_url: str) -> list[dict[str
 
 
 def _fetch_page(session: requests.Session, url: str, timeout: float = SOURCE_TIMEOUT,
-                retries: int = SOURCE_RETRIES) -> tuple[str | None, str | None]:
+                retries: int = SOURCE_RETRIES) -> tuple[str | None, str | None, str | None]:
     last_error = "request failed"
     for attempt in range(retries + 1):
         try:
             response = session.get(url, timeout=timeout)
             if response.status_code == 404:
-                return None, "http 404"
+                return None, None, "http 404"
             if 400 <= response.status_code < 500 and response.status_code != 429:
-                return None, f"http {response.status_code}"
+                return None, None, f"http {response.status_code}"
             response.raise_for_status()
-            return response.content.decode("utf-8", errors="ignore"), None
+            return (
+                response.content.decode("utf-8", errors="ignore"),
+                str(response.url or url),
+                None,
+            )
         except requests.RequestException as exc:  # type: ignore[attr-defined]
             last_error = f"{type(exc).__name__}: {exc}"
             if attempt < retries:
                 time.sleep(1.0 + attempt)
-    return None, last_error
+    return None, None, last_error
 
 
 def _fetch_year_online(year: int, session: requests.Session,
@@ -177,17 +206,30 @@ def _fetch_year_online(year: int, session: requests.Session,
     reasons: list[str] = []
     parsed: list[tuple[str, list[dict[str, Any]]]] = []
     for url in _candidate_page_urls(year):
-        html, error = _fetch_page(session, url, timeout=timeout)
+        html, final_url, error = _fetch_page(session, url, timeout=timeout)
         if html is None:
             reasons.append(f"{url}: {error}")
             continue
+        resolved_url = final_url or url
+        page_year = _page_year(resolved_url)
+        if page_year is not None and page_year != year:
+            reasons.append(f"{url}: redirected to {resolved_url} (year {page_year})")
+            continue
         try:
-            entries = parse_proceedings_html(html, year, url)
+            entries = parse_proceedings_html(html, year, resolved_url)
         except Exception as exc:  # noqa: BLE001
             reasons.append(f"{url}: parse error {exc!r}")
             continue
+        wrong = _wrong_year_entries(entries, year)
+        if wrong:
+            first = wrong[0]
+            reasons.append(
+                f"{url}: {len(wrong)} PDF link(s) point to other years "
+                f"(first: {first.get('code')} -> {first.get('pdf_url')})"
+            )
+            continue
         if entries:
-            parsed.append((url, entries))
+            parsed.append((resolved_url, entries))
         else:
             reasons.append(f"{url}: no papers parsed")
     if parsed:
@@ -228,6 +270,17 @@ def collect_source(data_years: set[int], source_dir: Path | None,
                     message = f"failed to parse {page_path}: {exc}"
                     if required:
                         raise SourceError(f"year {year}: {message}") from exc
+                    print(f"NOTE: source {year} not available: {message}", file=sys.stderr)
+                    continue
+                wrong = _wrong_year_entries(entries, year)
+                if wrong:
+                    first = wrong[0]
+                    message = (
+                        f"{len(wrong)} PDF link(s) in {page_path} point to other years "
+                        f"(first: {first.get('code')} -> {first.get('pdf_url')})"
+                    )
+                    if required:
+                        raise SourceError(f"year {year}: {message}")
                     print(f"NOTE: source {year} not available: {message}", file=sys.stderr)
                     continue
                 if not entries:

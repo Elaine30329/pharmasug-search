@@ -118,6 +118,7 @@ python3 tools/update_site.py --repo .
 - 按 `(year, code)` 匹配官网页面和已有论文，新论文接着当前最大 id 往后分配。
 - 保留已有 id、正文、标题/摘要译文；只补缺失翻译。英文标题或摘要变化时，清空对应的旧译文再重新翻译。
 - 只对没有全文的论文下载 PDF；用 `pdftotext -layout` 抽取文本。
+- 会校验最终页面年份和 `/proceedings/<year>/` PDF 年份；如果某年页面重定向到往年（例如 2027 曾指向 2023），整个年份会被跳过，避免把旧论文重复收成新一年。
 - 支持 `--source-dir` 使用离线 HTML、`--dry-run` 只看变化、`--no-download`、`--no-translate`、`--force-write`。
 - 任一已有年份的官网页面抓取或解析失败会整体非零退出，不会静默丢掉已有论文。
 

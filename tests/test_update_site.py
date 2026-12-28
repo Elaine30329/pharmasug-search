@@ -72,7 +72,7 @@ def pdf_url(code: str) -> str:
     )
 
 
-def render_page(entries) -> str:
+def render_page(entries, year: int = 2024) -> str:
     parts = ['<html><body><div id="main">']
     current_section = None
     for entry in entries:
@@ -81,7 +81,7 @@ def render_page(entries) -> str:
             current_section = entry["section"]
         code = entry["code"]
         prefix = code.split("-")[0]
-        href = f"/proceedings/2024/{prefix}/PharmaSUG-2024-{code}.pdf"
+        href = f"/proceedings/{year}/{prefix}/PharmaSUG-{year}-{code}.pdf"
         authors = escape(entry["authors"]).replace(" | ", "<br />")
         parts.append(
             f'<p><b>{escape(code)}.</b> '
@@ -174,6 +174,44 @@ class UpdateSiteTests(unittest.TestCase):
         self.assertEqual(new["authors"], NEW_ENTRY["authors"])
         self.assertEqual(new["pdf_url"], pdf_url("DS-900"))
         self.assertEqual(new["year"], 2024)
+
+    def test_collect_source_rejects_future_page_with_other_year_pdfs(self):
+        (self.pages / "2024.html").write_text(
+            render_page([EXISTING_ENTRY], year=2024), encoding="utf-8"
+        )
+        (self.pages / "2026.html").write_text(
+            render_page([EXISTING_ENTRY], year=2026), encoding="utf-8"
+        )
+        (self.pages / "2027.html").write_text(
+            render_page([EXISTING_ENTRY], year=2023), encoding="utf-8"
+        )
+        with contextlib.redirect_stderr(io.StringIO()):
+            entries = update_site.collect_source({2024, 2026}, self.pages)
+        self.assertIn(2024, entries)
+        self.assertIn(2026, entries)
+        self.assertNotIn(2027, entries)
+
+    def test_fetch_year_rejects_redirect_to_other_year(self):
+        class FakeResponse:
+            status_code = 200
+            url = (
+                "https://pharmasug.org/conferences/pharmasug-2023-us/"
+                "conference-proceedings/"
+            )
+            content = render_page([EXISTING_ENTRY], year=2023).encode("utf-8")
+
+            def raise_for_status(self):
+                return None
+
+        class FakeSession:
+            def get(self, url, timeout=None):
+                return FakeResponse()
+
+        entries, url, error = update_site._fetch_year_online(2027, FakeSession(), 1)
+        self.assertEqual(entries, [])
+        self.assertIsNone(url)
+        self.assertIn("redirected", error)
+        self.assertIn("2023", error)
 
     def test_dry_run_reports_new_entry_without_writing(self):
         self.make_baseline()

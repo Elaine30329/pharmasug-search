@@ -59,6 +59,11 @@ jobs:
       - name: Install Python dependencies
         run: python3 -m pip install -r tools/requirements-update.txt
 
+      - name: Run updater tests
+        run: |
+          python3 -m pip install PyYAML
+          python3 -m unittest discover -s tests -v
+
       - name: Run incremental update
         id: update
         env:
