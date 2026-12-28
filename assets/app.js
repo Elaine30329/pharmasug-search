@@ -906,6 +906,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
       }
     }
     const readLabel = p.has_text === false ? '查看详情 →' : '阅读全文 →';
+    const readHref = detail + (p.has_text === false ? '' : '#fulltext');
     const pdfLink = p.pdf_status === 'missing_pdf'
       ? ''
       : '<a href="' + escapeHtml(p.pdf_url || '#') + '" target="_blank" rel="noopener">原文 PDF</a>';
@@ -924,7 +925,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
       absHtml +
       snippetHtml +
       '<div class="links">' +
-      '<a class="readlink" data-internal href="' + detail + '">' + readLabel + '</a>' +
+      '<a class="readlink" data-internal href="' + readHref + '">' + readLabel + '</a>' +
       pdfLink +
       '<a href="' + escapeHtml(p.page_url || '#') + '" target="_blank" rel="noopener">会议目录</a>' +
       '</div></article>';
@@ -1036,6 +1037,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
     el.status.textContent = '';
     document.title = (paper.title_zh || paper.title) + ' · PharmaSUG';
     window.scrollTo(0, 0);
+    const focusFull = location.hash === '#fulltext' || location.hash === '#fulltextBox';
 
     const cached = q ? state.translations.get(q) : null;
     const local = hasChinese(q) ? localTranslateQuery(q) : '';
@@ -1093,14 +1095,16 @@ use using used vs via etc paper papers please`.split(/\s+/));
       topicsHtml(paper, 12) +
       absHtml.join('') +
       '<div class="links">' +
+      '<a href="#fulltextBox">全文 ↓</a>' +
       pdfLink +
       '<a href="' + escapeHtml(paper.page_url || '#') + '" target="_blank" rel="noopener">会议目录</a>' +
       codeLink +
       '<button type="button" class="btn-ghost small" id="copyBib">复制 BibTeX 引用</button>' +
       '<span id="bibStatus" class="muted"></span>' +
       '</div>' +
-      '<div id="relatedBox">' + relatedHtml(paper, ctx) + '</div>' +
+      '<h3>全文</h3>' +
       '<div id="fulltextBox">' + fullInitial + '</div>' +
+      '<div id="relatedBox">' + relatedHtml(paper, ctx) + '</div>' +
       '</article>';
 
     const bibBtn = document.getElementById('copyBib');
@@ -1118,6 +1122,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
     }
 
     const box = document.getElementById('fulltextBox');
+    if (focusFull && box) box.scrollIntoView({ block: 'start' });
     if (!hasText) return;
     try {
       const shard = await ensureBodyYear(paper.year);

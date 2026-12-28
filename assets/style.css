@@ -64,6 +64,7 @@ mark{background:#fde68a;padding:0 2px;border-radius:2px;color:#1d2733}
 .paper .zhabs{font-size:14px}
 .paper .enabs{font-size:14px}
 .fullbox{margin-top:12px}
+#fulltextBox{scroll-margin-top:10px}
 .fulltext{white-space:pre-wrap;word-break:break-word;font:13px/1.58 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   background:#f8fafc;border:1px solid #e5eaf0;border-radius:9px;padding:11px;max-height:72vh;overflow:auto}
 .zh-panel{margin-top:12px;border:1px solid #dbeafe;background:#f8fbff;border-radius:9px;padding:11px}

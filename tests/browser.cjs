@@ -235,6 +235,10 @@ async function testDetail(browser, base) {
   await page.goto(`${base}/?paper=2949&year=2026&q=SDTM4.0`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.paper h1', { timeout: 30000 });
   assert.match(await page.locator('.paper h1').innerText(), /SDTMIG v4\.0/);
+  await page.waitForSelector('#fulltextBox .fullbox', { timeout: 30000 });
+  const detailOrder = await page.evaluate(() =>
+    [...document.querySelectorAll('#fulltextBox,#relatedBox')].map((el) => el.id));
+  assert.deepEqual(detailOrder, ['fulltextBox', 'relatedBox'], 'full text should precede related papers');
   assert.ok(await page.locator('#relatedBox .related li').count() > 0);
   const backHref = await page.locator('a.backlink').getAttribute('href');
   assert.match(backHref, /q=SDTM4\.0/);
@@ -249,6 +253,19 @@ async function testDetail(browser, base) {
   const bib = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(bib, /^@inproceedings\{pharmasug2026DS265,/);
   assert.match(bib, /title = \{SDTMIG v4\.0:/);
+
+  await page.goto(`${base}/?q=DS-265`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('article .readlink', { timeout: 30000 });
+  const targetCard = page.locator('article').filter({ hasText: TARGET_TITLE }).first();
+  const readHref = await targetCard.locator('.readlink').getAttribute('href');
+  assert.match(readHref, /#fulltext$/);
+  await targetCard.locator('.readlink').click();
+  await page.waitForSelector('.paper h1', { timeout: 30000 });
+  await page.waitForSelector('#fulltextBox .fullbox', { timeout: 30000 });
+  const fullTop = await page.locator('#fulltextBox').evaluate((el) =>
+    el.getBoundingClientRect().top);
+  assert.ok(fullTop >= 0 && fullTop < 300,
+    `read-link should scroll to full text, got top=${fullTop}`);
 
   const data = JSON.parse(
     zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'data', 'papers.json.gz'))).toString('utf8'),
