@@ -40,6 +40,11 @@ use using used vs via etc paper papers please`.split(/\s+/));
     el.statsLine = document.getElementById('statsLine');
 
     el.form.addEventListener('submit', onSubmit);
+    el.year.addEventListener('change', function () {
+      if (el.q.value.trim()) return;
+      const y = el.year.value;
+      navigate(y ? buildUrl({ year: y }) : './');
+    });
     document.addEventListener('click', onInternalClick);
     el.results.addEventListener('click', onCardClick);
     window.addEventListener('popstate', route);
@@ -86,7 +91,14 @@ use using used vs via etc paper papers please`.split(/\s+/));
     ev.preventDefault();
     const q = el.q.value.trim();
     if (!q) {
-      navigate('./');
+      const year = el.year.value;
+      if (year) {
+        const href = buildUrl({ year: year });
+        if (href !== location.search) history.pushState({}, '', href);
+        runBrowse(year);
+      } else {
+        navigate('./');
+      }
       return;
     }
     const year = el.year.value;
@@ -116,6 +128,8 @@ use using used vs via etc paper papers please`.split(/\s+/));
     }
     if (q) {
       runSearch(q, year, deep);
+    } else if (year) {
+      runBrowse(year);
     } else {
       showHome();
     }
@@ -285,6 +299,37 @@ use using used vs via etc paper papers please`.split(/\s+/));
     });
   }
 
+  function runBrowse(year) {
+    state.searchToken++;
+    state.paperToken++;
+    el.home.hidden = true;
+    el.results.innerHTML = '';
+    el.searchNote.innerHTML = '';
+    el.progress.textContent = '';
+    el.status.textContent = '';
+    document.title = year + ' 年 · PharmaSUG 检索';
+    window.scrollTo(0, 0);
+
+    const papers = state.papers
+      .filter(function (p) { return String(p.year) === String(year); })
+      .sort(function (a, b) {
+        return String(a.code || '').localeCompare(String(b.code || ''), 'en', { numeric: true });
+      });
+    if (!papers.length) {
+      el.results.innerHTML = '<div class="empty">' + escapeHtml(year) + ' 年没有论文。</div>';
+      return;
+    }
+    const ctx = {
+      q: '', en: '', translated: null, chinese: false, terms: [], zhTerms: [],
+      year: year, deep: false, deepRan: false, autoDeep: false, deepBodyHits: 0, deepError: null
+    };
+    const head = '<div class="result-head">' + escapeHtml(year) + ' 年 · 共 ' +
+      formatInt(papers.length) + ' 篇（按编号）</div>';
+    el.results.innerHTML = head + papers.map(function (p) {
+      return cardHtml({ paper: p, score: 0, bodyTf: null }, ctx);
+    }).join('');
+  }
+
   function renderResults(top, total, ctx) {
     const notes = [];
     if (ctx.chinese && ctx.translated) {
@@ -383,7 +428,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
     const terms = tokenize(cached || q || '');
     const zhTerms = hasChinese(q) ? zhKeywords(q) : [];
     const hlTerms = terms.concat(zhTerms);
-    const backHref = q ? buildUrl({ q: q, year: year, deep: deep }) : './';
+    const backHref = (q || year) ? buildUrl({ q: q, year: year, deep: deep }) : './';
     const title = paper.title_zh || paper.title;
     const orig = paper.title_zh ? '<div class="orig">' + highlight(paper.title, terms) + '</div>' : '';
     const abstractZh = cleanSpace(paper.abstract_zh || '');
@@ -398,7 +443,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
     }
 
     el.results.innerHTML = '<article class="paper">' +
-      '<a class="backlink" data-internal href="' + escapeHtml(backHref) + '">← 返回' + (q ? '结果' : '首页') + '</a>' +
+      '<a class="backlink" data-internal href="' + escapeHtml(backHref) + '">← 返回' + ((q || year) ? '结果' : '首页') + '</a>' +
       '<h1>' + highlight(title, hlTerms) + '</h1>' + orig +
       '<div class="meta">' + escapeHtml(String(paper.year)) + ' · ' + escapeHtml(paper.section || '') +
       ' · ' + escapeHtml(paper.code || '') + '</div>' +
@@ -415,12 +460,26 @@ use using used vs via etc paper papers please`.split(/\s+/));
       const shard = await ensureBodyYear(paper.year);
       if (token !== state.paperToken) return;
       const body = shard[String(paper.id)] || '';
-      if (!body) {
+      if (!body.trim()) {
         box.innerHTML = '<p class="muted">这篇论文没有可用的全文文本，可直接打开原文 PDF。</p>';
         return;
       }
-      box.innerHTML = '<details class="fullbox" open><summary>英文全文（' + formatInt(body.length) +
+      box.innerHTML =
+        '<div class="zh-panel" id="zhPanel">' +
+        '<div class="zh-head"><strong>中文翻译</strong> <span class="muted">按需生成，不会提前翻译所有论文；译文缓存在本浏览器。</span></div>' +
+        '<div class="zh-toolbar">' +
+        '<button type="button" id="zhBtn" disabled>翻译全文（按需）</button>' +
+        '<button type="button" id="zhCancel" class="zh-cancel" hidden>取消</button>' +
+        '<span id="zhStatus" class="muted">正在检查本机缓存…</span>' +
+        '</div>' +
+        '<div id="zhOut" hidden>' +
+        '<div class="zh-note">机器翻译，仅供参考。已翻译 <span id="zhDone">0</span>/<span id="zhTotal">0</span> 段。</div>' +
+        '<pre class="fulltext zhfull" id="zhText"></pre>' +
+        '</div>' +
+        '</div>' +
+        '<details class="fullbox" open><summary>英文全文（' + formatInt(body.length) +
         ' 字符）</summary><pre class="fulltext">' + highlight(body, terms) + '</pre></details>';
+      setupFullTranslation(box, paper, body, token);
     } catch (err) {
       if (token !== state.paperToken) return;
       box.innerHTML = '<p class="error">全文加载失败：' + escapeHtml(err && err.message ? err.message : String(err)) +
@@ -522,6 +581,225 @@ use using used vs via etc paper papers please`.split(/\s+/));
       }
     } catch (err) { /* fall back to Chinese keywords */ }
     return null;
+  }
+
+  const IDB_NAME = 'pharmasug-zh';
+  const IDB_STORE = 'translations';
+  let idbPromise = null;
+
+  function openIdb() {
+    if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB 不可用'));
+    if (!idbPromise) {
+      idbPromise = new Promise(function (resolve, reject) {
+        const req = window.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function () {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error('IndexedDB 打开失败')); };
+      }).catch(function (err) {
+        idbPromise = null;
+        throw err;
+      });
+    }
+    return idbPromise;
+  }
+
+  function idbGet(key) {
+    return openIdb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(req.error || new Error('IndexedDB 读取失败')); };
+      });
+    }).catch(function () { return null; });
+  }
+
+  function idbSet(key, value) {
+    return openIdb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(value, key);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error || new Error('IndexedDB 写入失败')); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function parseGoogleTranslated(data) {
+    if (!Array.isArray(data)) return '';
+    if (Array.isArray(data[0])) {
+      return data.map(function (x) {
+        return Array.isArray(x) ? String(x[0] || '') : String(x || '');
+      }).join('');
+    }
+    return data.map(function (x) { return String(x == null ? '' : x); }).join(' ');
+  }
+
+  async function translateTextChunk(text) {
+    const url = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=en&tl=zh-CN&q=' +
+      encodeURIComponent(text);
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchWithTimeout(url, 30000);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const out = parseGoogleTranslated(data).trim();
+        if (!out) throw new Error('接口返回空译文');
+        return out;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) await sleep(1200);
+      }
+    }
+    throw lastErr || new Error('翻译失败');
+  }
+
+  function splitTranslationChunks(text, maxLen) {
+    const paragraphs = String(text).split(/\n{2,}/)
+      .map(function (p) { return p.trim(); })
+      .filter(Boolean);
+    const units = [];
+    paragraphs.forEach(function (p) {
+      if (p.length <= maxLen) {
+        units.push(p);
+        return;
+      }
+      let rest = p;
+      while (rest.length > maxLen) {
+        const win = rest.slice(0, maxLen);
+        let cut = Math.max(win.lastIndexOf('. '), win.lastIndexOf('? '),
+          win.lastIndexOf('! '), win.lastIndexOf('; '));
+        if (cut < maxLen * 0.5) cut = win.lastIndexOf(' ');
+        if (cut <= 0) cut = maxLen;
+        units.push(rest.slice(0, cut + 1).trim());
+        rest = rest.slice(cut + 1).trim();
+      }
+      if (rest) units.push(rest);
+    });
+    const chunks = [];
+    let current = '';
+    units.forEach(function (u) {
+      if (!current) {
+        current = u;
+      } else if (current.length + 2 + u.length <= maxLen) {
+        current += '\n\n' + u;
+      } else {
+        chunks.push(current);
+        current = u;
+      }
+    });
+    if (current) chunks.push(current);
+    return chunks;
+  }
+
+  async function setupFullTranslation(box, paper, body, token) {
+    const btn = box.querySelector('#zhBtn');
+    const cancel = box.querySelector('#zhCancel');
+    const status = box.querySelector('#zhStatus');
+    const out = box.querySelector('#zhOut');
+    const pre = box.querySelector('#zhText');
+    const done = box.querySelector('#zhDone');
+    const total = box.querySelector('#zhTotal');
+    if (!btn || !cancel || !status || !out || !pre || !done || !total) return;
+
+    const chunks = splitTranslationChunks(body, 4500);
+    const zh = {
+      chunks: chunks,
+      results: [],
+      busy: false,
+      canceled: false,
+      cacheKey: 'full:v1:' + paper.id
+    };
+    const longNote = chunks.length > 20 ? '；这篇较长，可能需要几分钟，可随时取消' : '';
+    total.textContent = chunks.length;
+
+    function setStatus(text) {
+      status.textContent = text;
+    }
+
+    function showText(text) {
+      out.hidden = false;
+      pre.textContent = text;
+      done.textContent = zh.results.length;
+    }
+
+    const cached = await idbGet(zh.cacheKey);
+    if (token !== state.paperToken || document.getElementById('zhPanel') !== box.querySelector('#zhPanel')) return;
+    if (cached && typeof cached.text === 'string' && cached.text && cached.srcLength === body.length) {
+      out.hidden = false;
+      pre.textContent = cached.text;
+      done.textContent = chunks.length;
+      setStatus('已加载本机缓存（上次翻译结果）。');
+      btn.hidden = true;
+      cancel.hidden = true;
+      return;
+    }
+    btn.disabled = false;
+    setStatus('尚未翻译（约 ' + chunks.length + ' 段' + longNote + '）');
+
+    btn.addEventListener('click', async function () {
+      if (zh.busy || zh.results.length >= zh.chunks.length) return;
+      zh.busy = true;
+      zh.canceled = false;
+      btn.disabled = true;
+      cancel.hidden = false;
+      cancel.disabled = false;
+      try {
+        for (let i = zh.results.length; i < zh.chunks.length; i++) {
+          if (zh.canceled || token !== state.paperToken) break;
+          setStatus('正在翻译第 ' + (i + 1) + '/' + zh.chunks.length + ' 段…');
+          const translated = await translateTextChunk(zh.chunks[i]);
+          if (zh.canceled || token !== state.paperToken) break;
+          zh.results.push(translated);
+          showText(zh.results.join('\n\n'));
+          if (i + 1 < zh.chunks.length) await sleep(250);
+        }
+        if (token !== state.paperToken) return;
+        if (zh.results.length >= zh.chunks.length) {
+          setStatus('翻译完成，已缓存在本浏览器。');
+          btn.hidden = true;
+          cancel.hidden = true;
+          idbSet(zh.cacheKey, {
+            text: zh.results.join('\n\n'),
+            srcLength: body.length,
+            chunks: zh.chunks.length,
+            createdAt: Date.now()
+          });
+        } else {
+          setStatus(zh.canceled
+            ? '已取消，已翻译 ' + zh.results.length + '/' + zh.chunks.length + ' 段；可继续翻译。'
+            : '已停止，已翻译 ' + zh.results.length + '/' + zh.chunks.length + ' 段。');
+          btn.textContent = '继续翻译';
+          btn.disabled = false;
+          cancel.hidden = true;
+        }
+      } catch (err) {
+        if (token === state.paperToken) {
+          setStatus('翻译失败：' + (err && err.message ? err.message : String(err)) +
+            '。已翻译 ' + zh.results.length + '/' + zh.chunks.length + ' 段，可继续。');
+          btn.textContent = '继续翻译';
+          btn.disabled = false;
+          cancel.hidden = true;
+        }
+      } finally {
+        zh.busy = false;
+      }
+    });
+
+    cancel.addEventListener('click', function () {
+      if (!zh.busy) return;
+      zh.canceled = true;
+      cancel.disabled = true;
+      setStatus('正在取消（等当前这段返回）…');
+    });
   }
 
   async function fetchWithTimeout(url, ms) {

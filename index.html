@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#2563eb">
-  <meta name="description" content="PharmaSUG 2011–2026 美国年会论文中文检索：标题、摘要、全文，附中译和原文链接。">
+  <meta name="description" content="PharmaSUG 2011–2026 美国年会论文中文检索：标题、摘要、全文，支持按年份浏览和详情页按需全文翻译，附原文链接。">
   <title>PharmaSUG 中文检索</title>
-  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/style.css?v=2">
 </head>
 <body>
   <header>
@@ -23,7 +23,7 @@
         <input type="checkbox" id="deep"> 全文深搜
       </label>
     </form>
-    <div class="deep-note">不勾选时先搜标题和摘要；如果标题/摘要没有结果，会自动加载约 22 MB 压缩正文（16 个年份）再搜一次。勾选则每次直接搜全文；正文下载后浏览器会缓存。</div>
+    <div class="deep-note">不勾选时先搜标题和摘要；如果标题/摘要没有结果，会自动加载约 22 MB 压缩正文（16 个年份）再搜一次。勾选则每次直接搜全文；正文下载后浏览器会缓存。不输关键词时，只选年份（或直接切换年份）可列出该年全部论文。标题和摘要已全量翻译；全文翻译在详情页按需生成，译文缓存在本浏览器。</div>
     <div id="status" class="status" aria-live="polite"></div>
   </header>
 
@@ -38,6 +38,10 @@
         搜 <code>DS domain</code>、<code>Disposition</code>、<code>DS 怎么做</code> 都能找到相关论文，看标题和摘要即可判断方向。
         <br><br>
         <b>点哪里：</b>点结果标题、整张卡片或“阅读全文 →”都会进入详情页；详情页有中英文摘要、英文全文和官网原文 PDF 链接。
+        <br><br>
+        <b>按年浏览：</b>不输关键词、只选年份（或直接在年份下拉框切换），会列出该年全部论文，不用先想关键词。
+        <br><br>
+        <b>全文翻译：</b>3,076 篇全文全部预翻译不现实；详情页的“翻译全文（按需）”只翻当前这篇，分块进行、显示进度、可取消，完成后缓存在本浏览器。
       </div>
     </div>
     <div id="searchNote"></div>
@@ -54,6 +58,6 @@
     <div class="fatal">这个页面需要启用 JavaScript 才能检索。</div>
   </noscript>
   <script src="assets/fflate.umd.js" defer></script>
-  <script src="assets/app.js" defer></script>
+  <script src="assets/app.js?v=2" defer></script>
 </body>
 </html>
