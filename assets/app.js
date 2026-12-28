@@ -816,14 +816,24 @@ use using used vs via etc paper papers please`.split(/\s+/));
     const s = String(q || '').replace(/[“”"]/g, ' ');
     const out = [];
     const seen = new Set();
-    const re = /[A-Za-z0-9][A-Za-z0-9#+_]*/g;
-    let m;
-    while ((m = re.exec(s)) !== null) {
-      const w = m[0].replace(/^[_#+]+|[_#+]+$/g, '').toLowerCase();
+    function add(w) {
+      w = String(w || '').toLowerCase();
       if (w.length > 1 && !STOP.has(w) && !/^\d+$/.test(w) && !seen.has(w)) {
         seen.add(w);
         out.push(w);
       }
+    }
+    const re = /[A-Za-z0-9][A-Za-z0-9#+_]*/g;
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      const raw = m[0].replace(/^[_#+]+|[_#+]+$/g, '');
+      add(raw);
+      const alpha = raw.match(/^[A-Za-z]+/);
+      if (alpha) add(alpha[0]);
+    }
+    const versionRe = /\d+(?:\.\d+)+/g;
+    while ((m = versionRe.exec(s)) !== null) {
+      add(m[0]);
     }
     return out;
   }
@@ -848,12 +858,17 @@ use using used vs via etc paper papers please`.split(/\s+/));
     return /[\u4e00-\u9fff]/.test(String(s || ''));
   }
 
+  function normalizeZh(s) {
+    return String(s || '').replace(/[您妳祢]/g, '你').replace(/嗎/g, '吗');
+  }
+
   function stemOf(t) {
     if (t.length <= 2) return t;
     return t.slice(0, Math.max(3, Math.min(t.length, 6)));
   }
 
   function termRegexSource(t) {
+    if (/^\d+(?:\.\d+)+$/.test(t)) return '\\bv?' + escapeRegex(t) + '(?![0-9])';
     if (!/^[A-Za-z0-9_]+$/.test(t)) return escapeRegex(t);
     if (t.length <= 2) return '\\b' + escapeRegex(t) + '\\b';
     return '\\b' + escapeRegex(stemOf(t)) + '\\w*';
@@ -899,6 +914,8 @@ use using used vs via etc paper papers please`.split(/\s+/));
     const abstract = p.abstract || '';
     const titleZh = p.title_zh || '';
     const abstractZh = p.abstract_zh || '';
+    const titleZhN = normalizeZh(titleZh);
+    const abstractZhN = normalizeZh(abstractZh);
     const code = (p.code || '').toLowerCase();
     let s = 0;
     terms.forEach(function (t, i) {
@@ -913,8 +930,9 @@ use using used vs via etc paper papers please`.split(/\s+/));
       if (pat.test(abstract)) s += 1.5 * w;
     });
     zhTerms.forEach(function (z) {
-      if (titleZh.indexOf(z) !== -1) s += 8;
-      if (abstractZh.indexOf(z) !== -1) s += 3;
+      const zn = normalizeZh(z);
+      if (zn && titleZhN.indexOf(zn) !== -1) s += 8;
+      if (zn && abstractZhN.indexOf(zn) !== -1) s += 3;
     });
     r.score = s;
     return s;
@@ -943,6 +961,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
   function makeSnippet(text, terms, zhTerms, width) {
     if (!text) return '';
     const low = String(text).toLowerCase();
+    const lowN = normalizeZh(low);
     let pos = -1;
     (terms || []).forEach(function (t) {
       const re = makeWordPattern(t, 'i');
@@ -950,7 +969,7 @@ use using used vs via etc paper papers please`.split(/\s+/));
       if (m && (pos === -1 || m.index < pos)) pos = m.index;
     });
     (zhTerms || []).forEach(function (z) {
-      const p = low.indexOf(String(z).toLowerCase());
+      const p = lowN.indexOf(normalizeZh(z).toLowerCase());
       if (p !== -1 && (pos === -1 || p < pos)) pos = p;
     });
     if (pos === -1) pos = 0;
