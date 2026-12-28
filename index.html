@@ -4,46 +4,57 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#2563eb">
-  <meta name="description" content="PharmaSUG 2011–2026 美国年会论文中文检索：标题、摘要、全文，支持按年份浏览和详情页按需全文翻译，附原文链接。">
+  <meta name="description" content="PharmaSUG 2011–2026 美国年会论文中文检索：支持中文问题、论文编号、版本号、分会场/主题筛选、标题摘要与全文搜索、按需全文翻译和 BibTeX 引用。">
   <title>PharmaSUG 中文检索</title>
-  <link rel="stylesheet" href="assets/style.css?v=2">
+  <link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
   <header>
     <div class="head-top">
       <h1><a href="./" data-internal>PharmaSUG 论文检索</a></h1>
-      <span class="badge">2011–2026</span>
+      <span class="badge" id="yearBadge">2011–2026</span>
     </div>
     <div class="sub" id="statsLine">正在加载论文索引…</div>
     <form id="searchForm">
-      <input id="q" name="q" type="search" placeholder="例如：DS 域怎么做、ADaM 衍生、SAS 宏、缺失值" autocomplete="off">
+      <input id="q" name="q" type="search" placeholder="例如：DS 域怎么做、ADaM 衍生、SDTM4.0、DS-265" autocomplete="off">
       <select id="year" name="year" aria-label="年份"><option value="">全部年份</option></select>
       <button id="searchBtn" type="submit">检索</button>
       <label class="deep-label" title="首次需要下载约 22 MB 压缩正文">
         <input type="checkbox" id="deep"> 全文深搜
       </label>
+      <div class="filter-row">
+        <select id="section" name="section" aria-label="分会场或方向">
+          <option value="">全部分会场</option>
+        </select>
+        <select id="tag" name="tag" aria-label="主题">
+          <option value="">全部主题</option>
+        </select>
+        <select id="sort" name="sort" aria-label="排序">
+          <option value="relevance">按相关度</option>
+          <option value="newest">最新优先</option>
+          <option value="oldest">最早优先</option>
+        </select>
+      </div>
     </form>
-    <div class="deep-note">不勾选时先搜标题和摘要；如果标题/摘要没有结果，会自动加载约 22 MB 压缩正文（16 个年份）再搜一次。勾选则每次直接搜全文；正文下载后浏览器会缓存。不输关键词时，只选年份（或直接切换年份）可列出该年全部论文。标题和摘要已全量翻译；全文翻译在详情页按需生成，译文缓存在本浏览器。</div>
+    <div class="deep-note">不勾选时先搜标题和摘要；如果标题/摘要没有结果，会自动加载全文再搜。勾选则直接搜全文。正文按年份缓存，首次约 22 MB（16 个年份）；不输关键词时，只选年份或筛选条件可浏览。</div>
     <div id="status" class="status" aria-live="polite"></div>
   </header>
 
   <main>
     <div id="home">
-      <div class="hint-card">
-        <b>怎么搜更准：</b>中文问题会自动翻成英文检索；也可以直接输入英文术语，如
-        <code>DS domain</code>、<code>ADaM BDS</code>、<code>macro %let</code>、<code>CDISC define.xml</code>。
-        版本号可直接搜 <code>SDTM4.0</code>、<code>SDTMIG v4.0</code>；中文“你/您”按同一含义匹配。
-        结果来自论文标题、摘要和可选全文，标题和摘要附中译。
-        <br><br>
-        <b>关于 DS：</b>在制药数据语境里可能是 SDTM 的 Disposition 域，也可能是会议 Data Standards（数据标准）分会场。
-        搜 <code>DS domain</code>、<code>Disposition</code>、<code>DS 怎么做</code> 都能找到相关论文，看标题和摘要即可判断方向。
-        <br><br>
-        <b>点哪里：</b>点结果标题、整张卡片或“阅读全文 →”都会进入详情页；详情页有中英文摘要、英文全文和官网原文 PDF 链接。
-        <br><br>
-        <b>按年浏览：</b>不输关键词、只选年份（或直接在年份下拉框切换），会列出该年全部论文，不用先想关键词。
-        <br><br>
-        <b>全文翻译：</b>3,076 篇全文全部预翻译不现实；详情页的“翻译全文（按需）”只翻当前这篇，分块进行、显示进度、可取消，完成后缓存在本浏览器。
-      </div>
+      <p class="hint-line">支持中文问题、论文编号（<code>DS-265</code>）、版本号（<code>SDTM4.0</code>）、分会场和主题筛选。</p>
+      <details class="hint-card">
+        <summary>使用说明：怎么搜更准</summary>
+        <div class="hint-body">
+          <p><b>中文问题</b>会先尝试在线翻译，失败时用本地术语表，并同时按中文标题/摘要匹配。</p>
+          <p><b>编号和版本</b>：<code>DS-265</code>、<code>DS 265</code> 会按论文编号精确置顶；<code>SDTM4.0</code>、<code>SDTM 4.0</code>、<code>SDTMIG v4.0</code> 按版本号匹配；中文“你/您”视为同一含义。</p>
+          <p><b>筛选和排序</b>：可按分会场/方向、主题和年份过滤；排序可选相关度、最新优先、最早优先。不输关键词时，只选年份或筛选条件也能浏览。</p>
+          <p><b>全文</b>：标题/摘要没结果时会自动搜全文；也可勾选“全文深搜”。正文按年份下载并缓存在浏览器，首次约 22 MB，进度条旁可取消。</p>
+          <p><b>详情</b>：可看中英文摘要、按需全文翻译、原文 PDF、会议目录、相关论文，并复制 BibTeX；官网 PDF 404 和无全文文本的论文有标记。</p>
+          <p><b>更新</b>：站点每周自动检查 PharmaSUG 官网；页脚“检查更新”比较版本并刷新；仓库所有者可用“手动更新”提交更新请求。数据更新日期见页脚。</p>
+          <p><b>关于 DS</b>：在制药数据语境里可能是 SDTM 的 Disposition 域，也可能是会议 Data Standards（数据标准）分会场。搜 <code>DS domain</code>、<code>Disposition</code>、<code>DS 怎么做</code> 都能找到相关论文。</p>
+        </div>
+      </details>
     </div>
     <div id="searchNote"></div>
     <div id="progress" class="progress" aria-live="polite"></div>
@@ -51,14 +62,22 @@
   </main>
 
   <footer>
-    <span>数据来自 PharmaSUG 官网公开论文，共 3,076 篇（2011–2026）。</span>
-    <a href="https://github.com/Elaine30329/pharmasug-search" target="_blank" rel="noopener">GitHub 仓库</a>
+    <div id="footerStats">数据来自 PharmaSUG 官网公开论文。</div>
+    <div class="update-line">
+      <span id="updatedAt">数据更新：—</span>
+      <button id="checkUpdate" class="btn-ghost small" type="button">检查更新</button>
+      <a id="manualUpdate" class="btn-ghost small" href="#" target="_blank" rel="noopener" title="仅仓库所有者可触发；会打开 GitHub 提交更新请求">手动更新（管理员）</a>
+      <span id="updateStatus" class="update-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="footer-links"><a href="https://github.com/Elaine30329/pharmasug-search" target="_blank" rel="noopener">GitHub 仓库</a></div>
   </footer>
 
   <noscript>
     <div class="fatal">这个页面需要启用 JavaScript 才能检索。</div>
   </noscript>
   <script src="assets/fflate.umd.js" defer></script>
-  <script src="assets/app.js?v=3" defer></script>
+  <script src="assets/data-cache.js?v=1" defer></script>
+  <script src="assets/zh-glossary.js?v=1" defer></script>
+  <script src="assets/app.js?v=4" defer></script>
 </body>
 </html>

@@ -1,0 +1,11 @@
+{
+  "name": "pharmasug-search",
+  "private": true,
+  "description": "PharmaSUG 中文论文检索静态站",
+  "scripts": {
+    "test": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

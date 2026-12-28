@@ -10,6 +10,8 @@ h1 a{color:#142033;text-decoration:none}
 .badge{background:#eaf1ff;color:#2563eb;border-radius:999px;padding:3px 9px;font-size:12px;white-space:nowrap}
 .sub{color:#667;font-size:12px;margin:5px 0 0}
 form{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.filter-row{display:flex;flex:1 1 100%;gap:6px;flex-wrap:wrap;margin-top:2px}
+.filter-row select{flex:1 1 130px;height:38px;font-size:13px}
 input[type=search]{flex:1 1 240px;min-width:0;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff;color:#1d2733}
 select{padding:0 7px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-size:13px;height:42px;color:#1d2733}
 button{padding:0 17px;height:42px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
@@ -20,6 +22,10 @@ button:disabled{opacity:.55;cursor:default}
 .status{font-size:13px;color:#2563eb;margin-top:4px;min-height:20px}
 main{padding:10px 12px 30px;max-width:940px;margin:0 auto}
 .hint-card{background:#fff;border:1px solid #e5eaf0;border-radius:12px;padding:13px 15px;font-size:13px;color:#445;line-height:1.7}
+.hint-card summary{cursor:pointer;color:#2563eb;font-weight:600;line-height:1.5}
+.hint-card .hint-body{margin-top:8px}
+.hint-card p{margin:7px 0}
+.hint-line{font-size:13px;color:#556;margin:0 2px 8px;line-height:1.6}
 code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:12px}
 .translate{font-size:12px;color:#667;margin-top:7px;line-height:1.5}
 .progress{font-size:12px;color:#2563eb;margin-top:6px;min-height:0}
@@ -33,6 +39,12 @@ article h2{font-size:16.5px;line-height:1.42;margin:0}
 .orig{color:#556;font-size:13px;margin-top:3px;line-height:1.4}
 .meta{color:#2563eb;font-size:12px;margin-top:6px}
 .authors{color:#667;font-size:12px;margin-top:2px}
+.flags{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.flag{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11px;line-height:1.55}
+.flag.warn{background:#fff7ed;color:#b45309;border:1px solid #fed7aa}
+.topics{margin-top:6px;display:flex;flex-wrap:wrap;gap:5px}
+.topic{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:5px;padding:1px 6px;font-size:11px;line-height:1.55}
+.noabs{margin:8px 0 0;font-size:13px}
 .zhabs,.enabs{font-size:13px;color:#374151;margin:8px 0 0;white-space:pre-wrap;word-break:break-word}
 .zhabs{background:#f8fafc;border-left:3px solid #93c5fd;padding:8px 10px;border-radius:5px}
 .enabsbox{margin-top:8px}
@@ -63,12 +75,30 @@ mark{background:#fde68a;padding:0 2px;border-radius:2px;color:#1d2733}
 .zhfull{margin:0;max-height:60vh}
 .backlink{font-size:13px;text-decoration:none}
 .muted{color:#667;font-size:13px}
+.related-box{margin-top:16px;border-top:1px solid #e5eaf0;padding-top:4px}
+.related-box h3{font-size:14px;margin:10px 0 4px}
+.related{list-style:none;margin:0;padding:0}
+.related li{padding:7px 0;border-bottom:1px dashed #e5e7eb}
+.related li:last-child{border-bottom:0}
+.related a{color:#142033;text-decoration:none;font-size:13px;line-height:1.5}
+.related a:hover{color:#2563eb;text-decoration:underline}
+.related-meta{display:block;color:#7a8798;font-size:11px;margin-top:2px;line-height:1.4}
+.link-button{background:none;border:0;color:#2563eb;padding:0;height:auto;font-size:12px;line-height:1.4;cursor:pointer;text-decoration:underline}
 .error{color:#b91c1c;font-size:13px}
 .loading{color:#667;font-size:13px}
 .empty{color:#667;font-size:14px;margin:16px 2px}
 .fatal{background:#fff;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:12px 14px;margin:14px;font-size:14px}
 footer{max-width:940px;margin:0 auto;padding:4px 16px 30px;color:#7a8798;font-size:12px;line-height:1.6}
 footer a{margin-left:7px}
+.update-line{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px}
+.update-line a{margin-left:0}
+.update-status{color:#667;font-size:12px;flex:1 1 100%}
+.btn-ghost{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#334155;font-size:12px;line-height:1;text-decoration:none;cursor:pointer}
+.btn-ghost:hover{border-color:#93c5fd;color:#2563eb;text-decoration:none}
+.btn-ghost:disabled{opacity:.55;cursor:default}
+.btn-ghost.small{height:30px;padding:0 9px;font-size:11.5px}
+.footer-links{margin-top:6px}
+.footer-links a{margin-left:0}
 @media (max-width:560px){
   header{padding:12px 12px 9px}
   h1{font-size:19px}

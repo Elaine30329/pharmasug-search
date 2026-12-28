@@ -1,0 +1,147 @@
+name: Update PharmaSUG data
+
+"on":
+  schedule:
+    # Every Monday at 03:00 UTC.
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force rewrite of data files even when content is unchanged'
+        required: false
+        type: boolean
+        default: false
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  pages: write
+  issues: write
+
+concurrency:
+  group: update-pharmasug-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    # Issue-triggered runs are allowed only for the repository owner's issue with
+    # this exact title. All other issue events skip this job entirely.
+    if: "${{ github.event_name != 'issues' || (github.event.issue.title == '[UPDATE] 手动更新数据' && github.event.issue.user.login == github.repository_owner) }}"
+    steps:
+      - name: Require exact issue title
+        if: github.event_name == 'issues'
+        env:
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          if [ "${ISSUE_TITLE}" != "[UPDATE] 手动更新数据" ]; then
+            echo "::error::Issue title must be exactly [UPDATE] 手动更新数据"
+            exit 1
+          fi
+
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install poppler-utils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+
+      - name: Install Python dependencies
+        run: python3 -m pip install -r tools/requirements-update.txt
+
+      - name: Run incremental update
+        id: update
+        env:
+          FORCE: ${{ github.event.inputs.force }}
+        run: |
+          set -o pipefail
+          args=(--repo .)
+          if [ "${FORCE}" = "true" ]; then
+            args+=(--force-write)
+          fi
+          python3 -u tools/update_site.py "${args[@]}" 2>&1 | tee /tmp/update-summary.txt
+
+      - name: Detect data changes
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain -- data/)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit and push data
+        id: commit
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/
+          git commit -m "chore(data): update PharmaSUG proceedings (${{ github.run_id }})"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger GitHub Pages build
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
+
+      - name: Report result to issue
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          JOB_STATUS: ${{ job.status }}
+          COMMIT: ${{ steps.commit.outputs.commit }}
+          CHANGED: ${{ steps.changes.outputs.changed }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "${JOB_STATUS}" = "success" ]; then
+            {
+              echo "### 自动更新完成"
+              echo
+              if [ -s /tmp/update-summary.txt ]; then
+                echo '```text'
+                cat /tmp/update-summary.txt
+                echo '```'
+                echo
+              fi
+              if [ "${CHANGED}" = "true" ]; then
+                echo "数据已提交到 main 并触发 GitHub Pages 重建（commit: ${COMMIT:-unknown}）。"
+              else
+                echo "没有数据变化，未提交、未触发 Pages 重建。"
+              fi
+              echo
+              echo "运行日志：${RUN_URL}"
+            } > /tmp/issue-comment.md
+            gh issue comment "${ISSUE_NUMBER}" --body-file /tmp/issue-comment.md
+            gh issue close "${ISSUE_NUMBER}"
+          else
+            {
+              echo "### 自动更新失败"
+              echo
+              echo "更新流程未成功完成，issue 保持打开。"
+              echo
+              if [ -s /tmp/update-summary.txt ]; then
+                echo '```text'
+                tail -n 60 /tmp/update-summary.txt
+                echo '```'
+                echo
+              fi
+              echo "运行日志：${RUN_URL}"
+            } > /tmp/issue-comment.md
+            gh issue comment "${ISSUE_NUMBER}" --body-file /tmp/issue-comment.md
+          fi
